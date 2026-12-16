@@ -1,3 +1,14 @@
+# created db, logs, and queue dir
+db/
+logs/
+queue/
+
+# bash
+.bash_history
+
+# vim
+.viminfo
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -25,6 +36,7 @@ share/python-wheels/
 .installed.cfg
 *.egg
 MANIFEST
+.python_history
 
 # PyInstaller
 #   Usually these files are written by a python script from a template
