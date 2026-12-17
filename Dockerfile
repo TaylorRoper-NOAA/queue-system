@@ -8,6 +8,8 @@ RUN groupadd --gid "${QUEUE_GID}" queue-user && \
             --gid "${QUEUE_GID}" \
             -m -d /queue-system queue-user
 
+COPY --chown=queue-user:queue-user . /queue-system/
+
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         python3 \
@@ -16,4 +18,5 @@ RUN apt-get update && \
 
 WORKDIR /queue-system/scripts
 USER queue-user
-COPY . .
+
+RUN ./initialize.py

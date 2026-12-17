@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-
 from datetime import datetime, timezone
 from pathlib import Path
 import sys
@@ -19,7 +17,7 @@ def utc_now() -> str:
     """
     Returns the current UTC datetime as %Y-%m-%dT%H:%M:%S.%fZ.
     """
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f") + "Z"
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 def err_exit(err_code: int, msg: None | str = None) -> None:
     if msg:
@@ -38,12 +36,12 @@ def connect():
     if not db_path.is_file():
         raise FileNotFoundError("Database does not exist. Run initialize.py first.")
 
-    db_uri = get_db_path().as_uri()
+    db_uri = db_path.as_uri()
 
     connection = sqlite3.connect(
         db_uri,
         uri=True,
-        timeout=30,
+        timeout=5,
     )
 
     connection.row_factory = sqlite3.Row

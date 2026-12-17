@@ -5,11 +5,12 @@ from pathlib import Path
 import sqlite3
 import sys
 
-from utils import get_db_path
+from utils import get_db_path, err_exit
 
 """
 Initializes the database. No database overwrites are allowed. If recreating the database,
 remove database manually before initializing. Database is stored in /path/to/queue-system/db/queue.db.
+The database is automatically initialized when building the Docker image.
 """
 
 # defining database schema
@@ -74,44 +75,55 @@ COMMIT;
 
 def initialize() -> None:
     """
-    Creates database path or exits if already exists then intializes database
-    with queue table. This should be run once manually at startup.
+    Attempts to create database path and intializes database
+    with queue table.
     """
     db_path = get_db_path()
+    db_created = False
+    connection = None
 
     # create rw database file only if it doesn't already exist
     try:
-        os.open(db_path, os.O_CREAT | os.O_EXCL, 0o600)
-    except FileExistsError:
-        print("Database already exists. No overwrites are allowed. Exiting.")
-        sys.exit(1)
+        os.makedirs(db_path.parent, exist_ok=True)
+        
+        db_file = os.open(db_path, os.O_CREAT | os.O_EXCL, 0o600)
+        os.close(db_file)
+        db_created = True
 
-    connection = None
-
-    try:
         connection = sqlite3.connect(
             str(db_path),
-            timeout=30,
+            timeout=5,
         )
 
         connection.execute("PRAGMA journal_mode = WAL")
         connection.execute("PRAGMA synchronous = FULL")
         connection.executescript(SCHEMA)
 
-    except Exception as e:
+    except BaseException:
         if connection is not None:
             connection.rollback()
+            connection.close()
+            connection = None
 
-        for suffix in ("", "-wal", "-shm"):
-            path = Path(str(db_path) + suffix)
-            if path.exists():
-                path.unlink()
+        if db_created:
+            for suffix in ("", "-wal", "-shm"):
+                path = Path(str(db_path) + suffix)
+                if path.exists():
+                    path.unlink()
 
-        print(f"exception: {e}")
+        raise
 
     finally:
         if connection is not None:
             connection.close()
 
 if __name__ == "__main__":
-    initialize()
+
+    try:
+        initialize()
+
+    except FileExistsError:
+        err_exit(1, "Database already exists. No overwrites are allowed. Exiting.")
+
+    except (sqlite3.Error, OSError) as e:
+        err_exit(2, f"Database initialization error: {e}")

@@ -48,25 +48,25 @@ def add_to_queue(job_id: int, filepath: str) -> dict[str, int | str]:
                       "queued_datetime": now,
                       "state_last_updated_datetime": now}
     
-    return output
+        return output
 
 if __name__ == "__main__":
 
-    usage = "Usage: queue_file.py <job_id> <filepath>"
-    argv = sys.argv[1:]
+    argv = sys.argv
+    usage = f"Usage: {argv[0]} <job_id> <filepath>"
 
     # check number of args
-    if len(argv) != 2:
+    if len(argv) != 3:
         err_exit(1, usage)
 
     # validate ID
     try:
-        job_id = int(argv[0])
+        job_id = int(argv[1])
     except ValueError:
         msg = "Error: ID must be an integer.\n" + usage
         err_exit(1, msg)
 
-    filepath = argv[1]
+    filepath = argv[2]
 
     # attempt adding file to queue
     try:

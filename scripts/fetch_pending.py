@@ -25,7 +25,7 @@ def get_oldest_pending(connection: sqlite3.Connection) -> sqlite3.Row | None:
     """
     Fetches oldest pending job in queue.
     """
-    row = connection.execute(
+    return connection.execute(
         """
         SELECT
             job_id,
@@ -42,19 +42,19 @@ def get_oldest_pending(connection: sqlite3.Connection) -> sqlite3.Row | None:
         """
     ).fetchone()
 
-    return row
-
 def switch_to_active(connection: sqlite3.Connection, dt: str, job_id: int) -> None:
     """
     Updates job to active state.
     """
+
     result = connection.execute(
         """
         UPDATE queue
         SET
             state = 'active',
             state_last_updated_datetime = ?
-        WHERE job_id = ?;
+        WHERE job_id = ?
+            AND state = 'pending';
         """,
         (dt, job_id)
     )
@@ -62,26 +62,39 @@ def switch_to_active(connection: sqlite3.Connection, dt: str, job_id: int) -> No
     if result.rowcount != 1:
         raise RuntimeError("Failed to update pending job.")
 
-if __name__ == "__main__":
-    output = {}
+def fetch_pending() -> dict[str, int | str | None]:
 
     with connect() as connection:
         connection.execute("BEGIN IMMEDIATE;")
         if is_active(connection):
-            print(json.dumps(output))
-            err_exit(0)
+            return {}
 
         row = get_oldest_pending(connection)
 
         if row is None:
-            print(json.dumps(output))
-            err_exit(0)
+            return {}
 
+        # get current utc time
         now = utc_now()
         switch_to_active(connection, now, int(row["job_id"]))
 
         output = dict(row)
         output["state"] = "active"
         output["state_last_updated_datetime"] = now
-        
-    print(json.dumps(output))
+
+        return output
+
+if __name__ == "__main__":
+
+    try:
+        result = fetch_pending()
+        print(json.dumps(result))
+
+    except sqlite3.IntegrityError as e:
+        err_exit(1, f"Data integrity error: {e}")
+
+    except sqlite3.Error as e:
+        err_exit(2, f"Database error: {e}")
+
+    except RuntimeError as e:
+        err_exit(3, f"Runtime error: {e}")    

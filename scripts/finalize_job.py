@@ -11,7 +11,7 @@ Finalize an active job in queue. Error code of zero switches state to complete w
 nonzero error code switches state to error. Returns updated job info as JSON.
 """
 
-def finalize_job(job_id: int, error_code: int, error_message: str | None = None) -> dict[str, int | str]:
+def finalize_job(job_id: int, error_code: int, error_message: str | None = None) -> dict[str, int | str | None]:
     """
     Finalize an active job in queue. Error code of zero switches state to complete while
     nonzero error code switches state to error.
@@ -33,16 +33,16 @@ def finalize_job(job_id: int, error_code: int, error_message: str | None = None)
         ).fetchone()
 
         if row is None:
-            err_exit(3, f"Job ID {job_id} does not exist.")
+            raise LookupError(f"Job {job_id} does not exist.")
 
         if row["state"] != "active":
-            err_exit(4, f"Job ID {job_id} is currently in {row['state']} state and is not active.")
+            raise ValueError(f"Job {job_id} is currently in {row['state']} state and is not active.")
 
         now = utc_now()
 
         # update job state
         updated_state = "complete" if error_code == 0 else "error"
-        row = connection.execute(
+        result = connection.execute(
             """
             UPDATE queue
             SET
@@ -56,7 +56,7 @@ def finalize_job(job_id: int, error_code: int, error_message: str | None = None)
             (updated_state, now, error_code, error_message, job_id)
         )
 
-        if row.rowcount != 1:
+        if result.rowcount != 1:
             raise RuntimeError(f"Failed to finalize job {job_id}.")
 
         output = dict(row)
@@ -71,22 +71,23 @@ def finalize_job(job_id: int, error_code: int, error_message: str | None = None)
 
 if __name__ == "__main__":
 
-    usage = "Usage: finalize_job.py <job_id> <error_code> [error_message]"
-    argv = sys.argv[1:]
+    argv = sys.argv
+    usage = f"Usage: {argv[0]} <job_id> <error_code> [error_message]"
 
     # check number of args
-    if len(argv) not in (2, 3):
+    if len(argv) not in (3, 4):
         err_exit(1, usage)
 
     # validate ID and error_code
     try:
-        job_id = int(argv[0])
-        error_code = int(argv[1])
+        job_id = int(argv[1])
+        error_code = int(argv[2])
+
     except ValueError:
         msg = "Error: ID and error code must be integers.\n" + usage
         err_exit(1, msg)
 
-    error_message = argv[2] if len(argv) == 3 else None
+    error_message = argv[3] if len(argv) == 4 else None
 
     # finalize job
     try:
@@ -98,3 +99,12 @@ if __name__ == "__main__":
 
     except sqlite3.Error as e:
         err_exit(2, f"Database error: {e}")
+
+    except LookupError as e:
+        err_exit(3, str(e))
+
+    except RuntimeError as e:
+        err_exit(3, f"Application error: {e}")    
+
+    except ValueError as e:
+        err_exit(4, str(e))
