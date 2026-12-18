@@ -4,7 +4,7 @@ import sys
 import sqlite3
 import json
 
-from utils import utc_now, connect, err_exit
+from utils import utc_now, connect, err_exit, exception_handler
 
 """
 Add a given job ID and filepath to queue with state pending. Any job added to
@@ -73,8 +73,5 @@ if __name__ == "__main__":
         result = add_to_queue(job_id, filepath)
         print(json.dumps(result))
 
-    except sqlite3.IntegrityError as e:
-        err_exit(1, f"Data integrity error: {e}")
-
-    except sqlite3.Error as e:
-        err_exit(2, f"Database error: {e}")
+    except Exception as e:
+        exception_handler(e)

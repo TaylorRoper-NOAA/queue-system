@@ -5,7 +5,7 @@ import json
 import sqlite3
 from collections.abc import Iterable
 
-from utils import connect, err_exit
+from utils import connect, err_exit, exception_handler
 
 
 def parse_job_ids(job_ids: int | str | Iterable[int | str]) -> list[int]:
@@ -74,8 +74,5 @@ if __name__ == "__main__":
         output = cleanup_queue(job_ids)
         print(json.dumps(output))
 
-    except sqlite3.IntegrityError as e:
-        err_exit(2, f"Data integrity error: {e}")
-
-    except sqlite3.Error as e:
-        err_exit(3, f"Database error: {e}")
+    except Exception as e:
+        exception_handler(e)

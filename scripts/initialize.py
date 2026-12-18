@@ -5,7 +5,7 @@ from pathlib import Path
 import sqlite3
 import sys
 
-from utils import get_db_path, err_exit
+from utils import get_db_path, exception_handler
 
 """
 Initializes the database. No database overwrites are allowed. If recreating the database,
@@ -122,8 +122,5 @@ if __name__ == "__main__":
     try:
         initialize()
 
-    except FileExistsError:
-        err_exit(1, "Database already exists. No overwrites are allowed. Exiting.")
-
-    except (sqlite3.Error, OSError) as e:
-        err_exit(2, f"Database initialization error: {e}")
+    except Exception as e:
+        exception_handler(e)

@@ -3,7 +3,7 @@
 import json
 import sqlite3
 
-from utils import connect, err_exit
+from utils import connect, exception_handler
 
 """
 Prints current queue as JSON to stdout.
@@ -28,5 +28,5 @@ if __name__ == "__main__":
         output = print_queue()
         print(json.dumps(output))
 
-    except sqlite3.Error as e:
-        err_exit(2, f"Database error: {e}")
+    except Exception as e:
+        exception_handler(e)

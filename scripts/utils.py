@@ -24,6 +24,33 @@ def err_exit(err_code: int, msg: None | str = None) -> None:
         print(msg)
     sys.exit(err_code)
 
+def exception_handler(exception: Exception):
+    """
+    Handles application and database exceptions by passing appropriate
+    exit code and error message to err_exit().
+    """
+
+    if isinstance(exception, ValueError):
+        err_exit(1, str(exception))
+
+    elif isinstance(exception, sqlite3.IntegrityError):
+        err_exit(1, f"Data integrity error: {exception}")
+
+    elif isinstance(exception, FileExistsError):
+        err_exit(1, "Database already exists. No overwrites are allowed.")
+
+    elif isinstance(exception, sqlite3.Error):
+        err_exit(2, f"Database error: {exception}")
+
+    elif isinstance(exception, LookupError):
+        err_exit(3, str(exception))
+
+    elif isinstance(exception, RuntimeError):
+        err_exit(3, f"Application error: {exception}")
+
+    else:
+        err_exit(5, f"Unexpected error: {exception}")
+
 @contextmanager
 def connect():
     """

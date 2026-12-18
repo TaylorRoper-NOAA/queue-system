@@ -4,7 +4,7 @@ import sys
 import json
 import sqlite3
 
-from utils import utc_now, connect, err_exit
+from utils import utc_now, connect, err_exit, exception_handler
 
 """
 Either resets a job to pending or forcibly removes it. Prints the updated or removed job as a JSON to stdout.
@@ -115,11 +115,5 @@ if __name__ == "__main__":
         output = change_job_state(job_id, operation)
         print(json.dumps(output))
 
-    except sqlite3.IntegrityError as e:
-        err_exit(1, f"Data integrity error: {e}")
-
-    except sqlite3.Error as e:
-        err_exit(2, f"Database error: {e}")
-
-    except RuntimeError as e:
-        err_exit(3, f"Application error: {e}")
+    except Exception as e:
+        exception_handler(e)

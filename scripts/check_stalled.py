@@ -5,7 +5,7 @@ import json
 import sqlite3
 from datetime import datetime
 
-from utils import utc_now, connect, err_exit
+from utils import utc_now, connect, err_exit, exception_handler
 
 """
 Checks if there is a currently active job and if so, checks how many seconds since the 
@@ -112,14 +112,5 @@ if __name__ == "__main__":
         output = check_stalled(max_runtime_seconds)
         print(json.dumps(output))
 
-    except sqlite3.IntegrityError as e:
-        err_exit(1, f"Data integrity error: {e}")
-
-    except sqlite3.Error as e:
-        err_exit(2, f"Database error: {e}")
-
-    except RuntimeError as e:
-        err_exit(3, f"Application error: {e}")
-
-    except ValueError as e:
-        err_exit(4, str(e))
+    except Exception as e:
+        exception_handler(e)

@@ -4,7 +4,7 @@ import sys
 import json
 import sqlite3
 
-from utils import utc_now, connect, err_exit
+from utils import utc_now, connect, err_exit, exception_handler
 
 """
 Finalize an active job in queue. Error code of zero switches state to complete while
@@ -94,17 +94,5 @@ if __name__ == "__main__":
         result = finalize_job(job_id, error_code, error_message)
         print(json.dumps(result))
 
-    except sqlite3.IntegrityError as e:
-        err_exit(1, f"Data integrity error: {e}")
-
-    except sqlite3.Error as e:
-        err_exit(2, f"Database error: {e}")
-
-    except LookupError as e:
-        err_exit(3, str(e))
-
-    except RuntimeError as e:
-        err_exit(3, f"Application error: {e}")    
-
-    except ValueError as e:
-        err_exit(4, str(e))
+    except Exception as e:
+        exception_handler(e)

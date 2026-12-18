@@ -3,7 +3,7 @@
 import sqlite3
 import json
 
-from utils import utc_now, connect, err_exit
+from utils import utc_now, connect, exception_handler
 
 """
 Fetches and returns as JSON oldest pending job and switches state to active. No job is
@@ -90,11 +90,5 @@ if __name__ == "__main__":
         result = fetch_pending()
         print(json.dumps(result))
 
-    except sqlite3.IntegrityError as e:
-        err_exit(1, f"Data integrity error: {e}")
-
-    except sqlite3.Error as e:
-        err_exit(2, f"Database error: {e}")
-
-    except RuntimeError as e:
-        err_exit(3, f"Runtime error: {e}")    
+    except Exception as e:
+        exception_handler(e)
