@@ -25,7 +25,7 @@ def parse_job_ids(job_ids: int | str | Iterable[int | str]) -> list[int]:
         except ValueError:
             continue
 
-    # Remove duplicates while preserving order.
+    # remove duplicates
     return list(set(validated_ids))
 
 
